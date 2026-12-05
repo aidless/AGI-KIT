@@ -162,3 +162,15 @@ wrong-key token -> HTTPException 401
 ?? tests/unit/test_rag_store.py             (新增 2 用例)
 ```
 `git diff --stat` 复核：仅上述 4 个文件，无功能行为变更以外的改动；`pytest tests/unit` 48 passed。
+
+## 落地记录（本地 commit，未 push）
+
+- 本地 commit：`23349d1`（`fix(observability,rag): metrics façade 缺 9 个 collector 属性致 Agent/RagStore 必崩；批量入库去 O(N²)；五问登记`）。
+- 提交内容：`src/agi_kit/observability/metrics.py`、`src/agi_kit/rag/store.py`、`tests/unit/test_metrics_facade.py`、`tests/unit/test_rag_store.py`、本报告。
+- 修后复跑原文：
+  ```
+  $ python3 -m pytest tests/unit -q -c /dev/null --rootdir=. -o asyncio_mode=auto -p no:cacheprovider
+  ................................................ [100%]
+  48 passed in 2.21s        # 同命令早前一次为 0.44s；共享机负载波动，用例数一致
+  ```
+- 修前/修后的可复算对照：`/tmp/fq/repro_agent_metrics.py` 在修前 `RAISED AttributeError: '_MetricsFacade' object has no attribute 'agent_steps_total'`，修后 `RESULT: 42`；批量入库基准见第 1 节（n=1600：49.97s → 0.329s）。
