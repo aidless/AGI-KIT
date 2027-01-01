@@ -5,7 +5,7 @@ import time
 from contextlib import contextmanager
 from typing import Any, Iterator
 
-from prometheus_client import Counter, Gauge, Histogram
+from prometheus_client import Counter, Histogram
 
 # LLM metrics
 llm_requests_total = Counter(
@@ -66,6 +66,20 @@ rag_search_hits = Histogram(
 
 class _MetricsFacade:
     """Façade so users can do `from agi_kit.observability import metrics; metrics.llm(...)`."""
+
+    def __getattr__(self, name: str):
+        """Expose the module-level collectors: `metrics.agent_steps_total`.
+
+        Call sites in ``agents/base.py``, ``rag/store.py`` and ``llms/ollama.py``
+        read collectors through the façade; without this they raise
+        ``AttributeError`` at runtime (unguarded in the agent loop).
+        """
+        if name.startswith("_"):
+            raise AttributeError(name)
+        value = globals().get(name)
+        if value is None:
+            raise AttributeError(name)
+        return value
 
     @contextmanager
     def timed_llm(self, backend: str, model: str) -> Iterator[None]:
