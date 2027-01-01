@@ -4,10 +4,10 @@
 transformers>=4.55
 torch>=2.5
 accelerate>=1.0
-safetensors>=0.4
+safetensors>=0.8.0
 huggingface_hub>=0.30
 datasets>=5.1.0
-tokenizers>=0.21
+tokenizers>=0.23.3
 
 openai>=1.50
 httpx>=0.27
@@ -19,7 +19,7 @@ prometheus_client>=0.20
 
 gradio>=5.0
 pyyaml>=6.0
-tiktoken>=0.8
+tiktoken>=0.14.0
 
 ollama>=0.4
 litellm>=1.50
@@ -27,7 +27,7 @@ litellm>=1.50
 sentence-transformers>=3.0
 rank-bm25>=0.2
 faiss-cpu>=1.9
-pypdf>=5.0
+pypdf>=7.2.0
 
 # PDF generation for papers/
 markdown>=3.5
