@@ -1,5 +1,5 @@
 # Fast arithmetic eval via Ollama
-import json, urllib.request, time, sys, statistics
+import json, urllib.request, time, sys
 from pathlib import Path
 
 ROOT = Path("experiments") if not (Path()/"a").exists() else Path()
@@ -68,7 +68,7 @@ summary = {
     "avg_sec_per_q": round(total / max(1, N), 2),
     "per_question": results,
 }
-out_path = OUT / f"arith_{MODEL.replace(":","_").replace(".","_")}_n{N}.json"
+out_path = OUT / f"arith_{MODEL.replace(':','_').replace('.','_')}_n{N}.json"
 with open(out_path, "w", encoding="utf-8") as f:
     json.dump(summary, f, indent=2, ensure_ascii=False)
 print("Wrote", out_path)
