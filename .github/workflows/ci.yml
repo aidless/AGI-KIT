@@ -13,6 +13,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Offline unit gate. Matches `make test`.
+  # Live evals (experiments/), Torch (`requirements.txt`), PDF builds, and
+  # the C0A modules (they import Meta `are`) are outside this job. Those
+  # steps need large downloads and are not the fresh-clone unit path.
+  offline-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install offline test dependencies
+        run: python3 -m pip install -r requirements-test.txt
+
+      - name: Unit tests
+        run: make test
+
   test:
     runs-on: windows-latest
     timeout-minutes: 30
