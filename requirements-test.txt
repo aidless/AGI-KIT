@@ -9,3 +9,5 @@ pydantic-settings>=2.5
 PyYAML>=6.0
 structlog>=24.4
 prometheus-client>=0.21
+numpy>=1.26
+faiss-cpu>=1.9

@@ -6,12 +6,18 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   # Offline unit gate. Matches `make test`.
   # Live evals (experiments/), Torch (`requirements.txt`), PDF builds, and
   # the C0A modules (they import Meta `are`) are outside this job. Those
   # steps need large downloads and are not the fresh-clone unit path.
-  test:
+  offline-unit:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -29,7 +35,72 @@ jobs:
       - name: Unit tests
         run: make test
 
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+
+      - name: Create venv
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install --upgrade pip
+
+      - name: Install dependencies
+        run: |
+          .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+          # The two C0A test modules (test_c0a_observation_compaction,
+          # test_c0a_iteration_error_semantics) import `are` (Meta Agents
+          # Research Environments). Install the exact upstream revision
+          # pinned in third_party/are.provenance.json so those tests run
+          # instead of dying at collection with ModuleNotFoundError.
+          .\.venv\Scripts\python.exe -m pip install "meta-agents-research-environments @ git+https://github.com/facebookresearch/meta-agents-research-environments.git@7946367413129784139e785ae4c351090002a0bb"
+
+      - name: Run tests
+        run: .\.venv\Scripts\python.exe -m pytest
+
+      - name: Smoke test L1
+        run: |
+          .\.venv\Scripts\python.exe -m py_compile src/agi_kit/reflect.py
+
+      - name: Smoke test L2
+        run: |
+          .\.venv\Scripts\python.exe -m py_compile src/agi_kit/playbook.py
+          .\.venv\Scripts\python.exe -m py_compile src/agi_kit/meta.py
+
+      - name: Smoke test L3
+        run: |
+          .\.venv\Scripts\python.exe -m py_compile src/agi_kit/loop.py
+
+      - name: Smoke test L4
+        run: |
+          .\.venv\Scripts\python.exe -m py_compile src/agi_kit/recursive.py
+
+      - name: Build PDFs
+        run: |
+          .\.venv\Scripts\python.exe scripts/make_figures.py
+          .\.venv\Scripts\python.exe scripts/build_papers_pdf_en.py
+          .\.venv\Scripts\python.exe scripts/make_docx.py
+
+      - name: Submission artifact preflight
+        run: .\.venv\Scripts\python.exe scripts/preflight_submission.py --allow-dirty --allow-placeholders
+
+      - name: Upload PDFs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: submission-artifacts
+          path: |
+            papers/*_en.pdf
+            papers/docx/preprint_unified_en.docx
+
   secret-scan:
+    timeout-minutes: 30
     # .gitleaks.toml and .pre-commit-config.yaml are present, but a pre-commit
     # hook is opt-in, missing from a fresh clone (.git/hooks holds only *.sample),
     # bypassable with `git commit --no-verify`, and only ever inspects staged
@@ -39,7 +110,7 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           # Full history: a key leaked in an old commit is still a live key.
           fetch-depth: 0
